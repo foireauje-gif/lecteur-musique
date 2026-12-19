@@ -27,6 +27,11 @@ main{flex:1;overflow-y:auto;padding:0 16px 16px}
 .row{display:flex;gap:8px;align-items:center}
 .list{list-style:none;margin-top:10px}
 .item{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;border-radius:12px;background:var(--card);margin-bottom:6px}
+.item{position:relative;isolation:isolate}
+.item::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--grad);opacity:0;z-index:-1;pointer-events:none}
+.item.flash::before{animation:flash .9s ease-in-out}
+.item.flash .d,.item.flash .ic{color:rgba(255,255,255,.9);transition:color .3s}
+@keyframes flash{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 .item.playing{box-shadow:inset 0 0 0 2px var(--p)}
 .item.playing .n{color:var(--o)}
 .item .t{flex:1;min-width:0}
@@ -419,13 +424,14 @@ $('#libModes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.l
 function trackLi(t,sub,arrows){return `<li class="item${curId()===t.id&&!S.abOn?' playing':''}" data-id="${t.id}">${thumbHtml(t)}<div class="t" data-act="play"><div class="n">${t.fav?'<span class="heart">♥</span> ':''}${esc(t.name)}</div><div class="d">${esc(sub==null?trackSub(t):sub)}</div></div>${arrows?'<button class="ic" data-act="up" aria-label="Monter">↑</button><button class="ic" data-act="down" aria-label="Descendre">↓</button>':''}<button class="ic" data-act="menu" aria-label="Options">⋯</button></li>`;}
 /* ordre personnalisé de la liste des titres */
 S.order=(()=>{try{return JSON.parse(localStorage.getItem('ml-order')||'[]');}catch(_){return [];}})();
+function flash(id){requestAnimationFrame(()=>document.querySelectorAll(`li.item[data-id="${id}"]`).forEach(li=>{li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),950);}));}
 function saveOrder(){try{localStorage.setItem('ml-order',JSON.stringify(S.order));}catch(_){}}
 function orderedTracks(){const pos=new Map(S.order.map((id,i)=>[id,i]));return tracks.slice().sort((a,b)=>{const pa=pos.has(a.id)?pos.get(a.id):1e9+(a.added||0)/1e13,pb=pos.has(b.id)?pos.get(b.id):1e9+(b.added||0)/1e13;return pa-pb||a.name.localeCompare(b.name,'fr',{numeric:true,sensitivity:'base'});});}
 function moveTrack(id,to){
   const ids=orderedTracks().map(t=>t.id),i=ids.indexOf(id);if(i<0)return;
   let j=to==='top'?0:to==='bottom'?ids.length-1:i+to;
   j=Math.max(0,Math.min(ids.length-1,j));if(j===i)return;
-  ids.splice(i,1);ids.splice(j,0,id);S.order=ids;saveOrder();renderLib();
+  ids.splice(i,1);ids.splice(j,0,id);S.order=ids;saveOrder();renderLib();flash(id);
   const li=document.querySelector(`#libList li[data-id="${id}"]`);if(li&&li.scrollIntoView)li.scrollIntoView({block:'nearest'});
 }
 function libCtx(){return S.group?S.group.name:({titles:'Ma musique',favs:'Favoris',top:'Les plus écoutés'})[S.libMode]||'Ma musique';}
@@ -468,6 +474,7 @@ $('#libList').onclick=e=>{
   if(a&&a.dataset.act==='menu')return trackMenu(id);
   if(a&&a.dataset.act==='up')return moveTrack(id,-1);
   if(a&&a.dataset.act==='down')return moveTrack(id,1);
+  flash(id);
   playList(S.visible,S.visible.indexOf(id),S.shuffle,libCtx());
 };
 $('#bPlayAll').onclick=()=>{
@@ -541,12 +548,12 @@ $('#plTracks').onclick=async e=>{
   if(e.target.closest('#bPlAdd'))return addTracksSheet();
   const li=e.target.closest('[data-i]');if(!li)return;
   const p=curPl(),i=+li.dataset.i,a=e.target.closest('[data-act]'),act=a?a.dataset.act:'play';
-  if(act==='play')return playList(p.trackIds,i,S.shuffle,p.name);
+  if(act==='play'){flash(li.dataset.id);return playList(p.trackIds,i,S.shuffle,p.name);}
   if(act==='up'&&i>0)[p.trackIds[i-1],p.trackIds[i]]=[p.trackIds[i],p.trackIds[i-1]];
   else if(act==='down'&&i<p.trackIds.length-1)[p.trackIds[i+1],p.trackIds[i]]=[p.trackIds[i],p.trackIds[i+1]];
   else if(act==='rm')p.trackIds.splice(i,1);
   else return;
-  await put('playlists',p);renderPlDetail();
+  await put('playlists',p);renderPlDetail();if(act!=='rm')flash(li.dataset.id);
 };
 $('#bPlPlay').onclick=()=>{const p=curPl();if(p&&p.trackIds.length)playList(p.trackIds,0,false,p.name);};
 $('#bPlShuffle').onclick=()=>{const p=curPl();if(p&&p.trackIds.length)playList(p.trackIds,Math.floor(Math.random()*p.trackIds.length),true,p.name);};

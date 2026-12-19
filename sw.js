@@ -1,5 +1,5 @@
 // Met l'appli en cache pour qu'elle fonctionne sans internet.
-const CACHE = 'mon-lecteur-v3';
+const CACHE = 'mon-lecteur-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', e => {
