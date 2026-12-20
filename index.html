@@ -107,7 +107,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #sheet{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:85vh;overflow-y:auto}
 #sheet h3{margin-bottom:12px;overflow:hidden;text-overflow:ellipsis}
 .opt.moonopt{display:flex;align-items:center;gap:14px;padding:10px 14px}
-.moon{overflow:visible;flex-shrink:0;filter:drop-shadow(0 0 7px rgba(160,205,255,.35))}
+.moon{overflow:visible;flex-shrink:0;filter:drop-shadow(0 0 7px rgba(190,160,255,.4))}
 .opt{display:block;width:100%;text-align:left;background:var(--card2);color:var(--txt);border:0;border-radius:12px;padding:14px;font:inherit;margin-bottom:6px}
 .opt.danger{color:var(--danger)}
 #sheet .item{background:var(--card2);border:0}
@@ -834,16 +834,16 @@ function moonSVG(f,id,size=36){
   const r=45,c=50,full=f>=0.999,rx=(Math.abs(1-2*f)*r).toFixed(2),sw=f>0.5?1:0;
   const lit=full?`M${c},${c-r}A${r},${r} 0 1 1 ${c},${c+r}A${r},${r} 0 1 1 ${c},${c-r}Z`
                 :`M${c},${c-r}A${r},${r} 0 0 1 ${c},${c+r}A${rx},${r} 0 0 ${sw} ${c},${c-r}Z`;
-  const maria=[[36,37,13,10],[59,30,9,8],[62,57,12,10],[41,63,8,7],[27,52,6,8]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#9fbbdc" opacity=".5"/>`).join('');
+  const maria=[[36,37,13,10],[59,30,9,8],[62,57,12,10],[41,63,8,7],[27,52,6,8]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#b2a8df" opacity=".5"/>`).join('');
   const craters=[[71,41,4],[31,30,3],[55,74,5],[75,66,3],[47,48,2.5],[22,40,2.5],[66,22,2.5],[35,78,3]].map(([x,y,s])=>`<circle cx="${x}" cy="${y}" r="${s}" fill="url(#cr${id})"/><circle cx="${x-s*.25}" cy="${y-s*.25}" r="${s*.8}" fill="none" stroke="#f5faff" stroke-opacity=".4" stroke-width=".8"/>`).join('');
   return `<svg class="moon" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs>
-    <radialGradient id="mg${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#f6faff"/><stop offset=".5" stop-color="#cfe2f7"/><stop offset="1" stop-color="#7d9cc2"/></radialGradient>
-    <radialGradient id="dk${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#2c3547"/><stop offset="1" stop-color="#11151d"/></radialGradient>
-    <radialGradient id="cr${id}" cx="60%" cy="60%" r="60%"><stop offset="0" stop-color="#6a87ad" stop-opacity=".7"/><stop offset="1" stop-color="#bcd3ee" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mg${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#faf5ff"/><stop offset=".5" stop-color="#dad2f7"/><stop offset="1" stop-color="#9485c9"/></radialGradient>
+    <radialGradient id="dk${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#352c4c"/><stop offset="1" stop-color="#15111f"/></radialGradient>
+    <radialGradient id="cr${id}" cx="60%" cy="60%" r="60%"><stop offset="0" stop-color="#8274b6" stop-opacity=".7"/><stop offset="1" stop-color="#cdc5f1" stop-opacity="0"/></radialGradient>
     <clipPath id="cl${id}"><path d="${lit}"/></clipPath>
     <filter id="gl${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs>
     <circle cx="50" cy="50" r="45" fill="url(#dk${id})"/>
-    <path d="${lit}" fill="#cfe5ff" opacity=".5" filter="url(#gl${id})"/>
+    <path d="${lit}" fill="#e2d4ff" opacity=".5" filter="url(#gl${id})"/>
     <g clip-path="url(#cl${id})"><circle cx="50" cy="50" r="45" fill="url(#mg${id})"/>${maria}${craters}</g>
     <circle cx="50" cy="50" r="44.5" fill="none" stroke="rgba(255,255,255,.07)"/></svg>`;
 }
