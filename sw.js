@@ -1,9 +1,10 @@
 // Met l'appli en cache pour qu'elle fonctionne sans internet.
-const CACHE = 'mon-lecteur-v15';
+const CACHE = 'mon-lecteur-v16';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-mp2-192.png', './icon-mp2-512.png', './icon-mp2-maskable.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache:'reload' : on ignore le cache du navigateur pour toujours récupérer la dernière version publiée
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

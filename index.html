@@ -1020,7 +1020,20 @@ function renderAll(){renderLib();renderPls();renderPlDetail();renderDurSrc();upd
   renderAll();restore();
   setTimeout(analyzeQueue,1500);
 })();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+  /* mise à jour automatique : nouvelle version appliquée tout de suite si rien ne joue, sinon à la pause */
+  const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
+  const applyUpdate=()=>{if(reloading)return;reloading=true;save(true);location.reload();};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadSW)return;
+    if(A().paused)applyUpdate();
+    else{toast('Mise à jour prête : elle s’appliquera à la prochaine pause');A().addEventListener('pause',applyUpdate,{once:true});}
+  });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+    r.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});});
+  }).catch(()=>{}));
+}
 </script>
 </body>
 </html>
