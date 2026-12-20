@@ -1,6 +1,6 @@
 // Met l'appli en cache pour qu'elle fonctionne sans internet.
-const CACHE = 'mon-lecteur-v12';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-mp-192.png', './icon-mp-512.png', './icon-mp-maskable.png'];
+const CACHE = 'mon-lecteur-v13';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-mp2-192.png', './icon-mp2-512.png', './icon-mp2-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
