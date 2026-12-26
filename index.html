@@ -233,7 +233,7 @@ const ICON={
 const BANDS=[{f:60,t:'lowshelf',l:'60 Hz'},{f:230,t:'peaking',l:'230 Hz'},{f:910,t:'peaking',l:'910 Hz'},{f:3600,t:'peaking',l:'3,6 kHz'},{f:14000,t:'highshelf',l:'14 kHz'}];
 const PRESETS={'Plat':[0,0,0,0,0],'Basses +':[6,4,0,0,0],'Voix':[-2,-1,3,4,1],'Aigus +':[0,0,0,3,6],'Soirée':[5,2,-1,2,4],'Douceur':[2,1,0,-2,-4]};
 function loadJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')||{};}catch(_){return {};}}
-const ST=Object.assign({cf:4,norm:true,eq:[0,0,0,0,0],eqName:'Plat',viz:'bars'},loadJSON('ml-settings'));
+const ST=Object.assign({uiSnd:true,cf:4,norm:true,eq:[0,0,0,0,0],eqName:'Plat',viz:'bars'},loadJSON('ml-settings'));
 function saveST(){try{localStorage.setItem('ml-settings',JSON.stringify(ST));}catch(_){}}
 
 let db,tracks=[],playlists=[];
@@ -277,6 +277,19 @@ function patchTrack(id,patch){return new Promise((res,rej)=>{
 function sheet(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on');}
 function closeSheet(){$('#modal').classList.remove('on');}
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeSheet();};
+/* son « tic » des boutons : même son que la coche dans My Coach (sinus 620 -> 170 Hz, 0,11 s) */
+let UIAC=null;
+function tick(){
+  if(!ST.uiSnd)return;
+  try{
+    UIAC=UIAC||new (window.AudioContext||window.webkitAudioContext)();if(UIAC.state==='suspended')UIAC.resume();
+    const c=UIAC,t=c.currentTime+.01,d=.11,v=.28,o=c.createOscillator(),g=c.createGain();
+    o.type='sine';o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(170,t+d*.9);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.08);
+  }catch(e){}
+}
+document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.opt,.chip,li.item[data-id],li.item[data-pl],li.item[data-g],label.item,.item[data-id]'))tick();},{passive:true});
 /* lueur au toucher sur tous les boutons (le bouton play garde son propre halo) */
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('button,.opt,.chip');if(!b||b.id==='bPlay')return;
@@ -892,6 +905,7 @@ $('#bSleep').onclick=()=>{
 $('#bSound').onclick=()=>{
   const left=tracks.filter(t=>t.gain===undefined).length;
   sheet(`<h3>Réglages du son</h3>
+  <div class="sw-row" style="margin-top:0"><div><div style="font-weight:600">Son des boutons</div><div class="muted">Petit « tic » à chaque appui, comme dans My Coach</div></div><input type="checkbox" class="sw" id="uiSnd"></div>
   <label class="lbl">Fondu enchaîné : <b id="cfVal" style="color:var(--txt)"></b></label>
   <input type="range" id="cf" min="0" max="12" step="1">
   <div class="sw-row"><div><div style="font-weight:600">Volume homogène</div><div class="muted">${left?'Analyse en cours : '+plural(left,'morceau restant','morceaux restants'):'Évite les écarts de volume entre morceaux'}</div></div><input type="checkbox" class="sw" id="norm"></div>
@@ -904,6 +918,7 @@ $('#bSound').onclick=()=>{
   const cf=$('#cf');
   const drawCf=()=>{$('#cfVal').textContent=ST.cf?ST.cf+' s':'désactivé';setRange(cf,ST.cf);};
   cf.oninput=()=>{ST.cf=+cf.value;drawCf();saveST();};drawCf();
+  $('#uiSnd').checked=ST.uiSnd;$('#uiSnd').onchange=e=>{ST.uiSnd=e.target.checked;saveST();if(ST.uiSnd)tick();};
   $('#norm').checked=ST.norm;
   $('#norm').onchange=e=>{ST.norm=e.target.checked;saveST();if(!S.abOn){setNorm(E.cur,trackById(curId()),0.3);if(B().getAttribute('src'))setNorm(1-E.cur,trackById(S.queue[S.pos-1]),0.3);}};
   const drawChips=()=>{$('#eqP').innerHTML=[...Object.keys(PRESETS),'Perso'].map(k=>`<button class="chip${ST.eqName===k?' on':''}" data-p="${k}">${k}</button>`).join('');};
