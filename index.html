@@ -95,16 +95,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #bPlay{width:60px;height:60px;box-shadow:0 6px 22px rgba(255,79,123,.4)}
 .fav{font-size:22px}
 .fav.on{color:var(--p)}
-#np{position:fixed;left:0;right:0;top:0;bottom:var(--pb,190px);z-index:5;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 20px 8px;overflow:hidden;
+#np{position:fixed;left:0;right:0;top:0;bottom:var(--pb,190px);z-index:5;display:flex;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 20px 8px;overflow:hidden;
   background:radial-gradient(120% 70% at 50% 0%,rgba(255,79,123,.28),transparent 60%),radial-gradient(80% 50% at 100% 100%,rgba(180,77,255,.18),transparent 70%),var(--bg)}
-#np.on{display:flex}
+#np.on{opacity:1;visibility:visible;transition:opacity .35s ease}
 .cover{width:min(76vw,38vh);aspect-ratio:1;margin:14px auto 6px;border-radius:22px;background:var(--grad);display:grid;place-items:center;font-size:84px;color:rgba(255,255,255,.85);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5);flex-shrink:0}
 .cover img{width:100%;height:100%;object-fit:cover}
 #vizBig{width:100%;height:84px;display:block;margin:8px 0;flex-shrink:0}
 #npTitle{font-size:21px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;z-index:10}
-#modal.on{display:flex}
-#sheet{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:85vh;overflow-y:auto}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;z-index:10;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+#modal.on{opacity:1;visibility:visible;transition:opacity .3s ease}
+#sheet{transform:translateY(28px);transition:transform .3s ease;background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:85vh;overflow-y:auto}
 #sheet h3{margin-bottom:12px;overflow:hidden;text-overflow:ellipsis}
 .opt.moonopt{display:flex;align-items:center;gap:14px;padding:10px 14px}
 .moon{overflow:visible;flex-shrink:0;filter:drop-shadow(0 0 7px rgba(190,160,255,.4))}
@@ -114,6 +114,28 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 .total{font-size:30px;font-weight:800;margin:18px 0 4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+
+/* ---------- fondus sur les boutons ---------- */
+button,.opt,.chip{position:relative;transition:color .35s ease,background-color .35s ease,box-shadow .35s ease,opacity .35s ease}
+#modal.on #sheet{transform:none}
+/* onglets et puces : le dégradé de l'état actif apparaît et disparaît en fondu, l'ancien et le nouveau se croisent */
+nav button,.chip{isolation:isolate}
+nav button.on,.chip.on{background:var(--card)}
+#sheet .chip.on{background:var(--card2)}
+nav button::before,.chip::before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--grad);opacity:0;transition:opacity .35s ease;z-index:-1;pointer-events:none}
+nav button.on::before,.chip.on::before{opacity:1}
+/* interrupteurs : passage gris -> dégradé en fondu */
+.sw{background:var(--grad);box-shadow:inset 0 0 0 30px #3a3548;transition:box-shadow .35s ease}
+.sw:checked{box-shadow:inset 0 0 0 0 #3a3548}
+.sw::after{transition:left .35s ease}
+/* lueur au toucher : chaque bouton a la sienne, donc deux appuis rapprochés se chevauchent en fondu */
+button::after,.opt::after,.chip::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at var(--tx,50%) var(--ty,50%),rgba(255,138,61,.55),rgba(255,79,123,.35) 40%,rgba(180,77,255,.18) 70%,transparent 100%)}
+.tap::after{animation:tapfx .7s ease-out both}
+@keyframes tapfx{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+/* changement d'onglet : le contenu apparaît en fondu */
+.view.on{animation:viewin .3s ease}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -255,6 +277,14 @@ function patchTrack(id,patch){return new Promise((res,rej)=>{
 function sheet(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on');}
 function closeSheet(){$('#modal').classList.remove('on');}
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeSheet();};
+/* lueur au toucher sur tous les boutons (le bouton play garde son propre halo) */
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button,.opt,.chip');if(!b||b.id==='bPlay')return;
+  const r=b.getBoundingClientRect();
+  b.style.setProperty('--tx',((e.clientX-r.left)/r.width*100)+'%');b.style.setProperty('--ty',((e.clientY-r.top)/r.height*100)+'%');
+  b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');
+  clearTimeout(b._tt);b._tt=setTimeout(()=>b.classList.remove('tap'),720);
+},{passive:true});
 function menu(title,opts){
   sheet(`<h3>${esc(title)}</h3>`+opts.map((o,i)=>`<button class="opt${o.danger?' danger':''}" data-i="${i}">${o.label}</button>`).join('')+`<button class="opt" data-i="x" style="text-align:center;color:var(--mut)">Annuler</button>`);
   $('#sheet').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{closeSheet();const o=opts[b.dataset.i];if(o)o.fn();});
@@ -430,8 +460,9 @@ $('#file').onchange=async e=>{
 
 /* ---------- bibliothèque ---------- */
 const MODES=[['titles','Titres'],['artists','Artistes'],['albums','Albums'],['favs','♥ Favoris'],['top','Top']];
+function setOn(box,key,val){box.querySelectorAll(`[data-${key}]`).forEach(c=>c.classList.toggle('on',c.dataset[key]===val));}
 function renderModes(){$('#libModes').innerHTML=MODES.map(([k,l])=>`<button class="chip${S.libMode===k?' on':''}" data-m="${k}">${l}</button>`).join('');}
-$('#libModes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.libMode=b.dataset.m;S.group=null;renderModes();renderLib();};
+$('#libModes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.libMode=b.dataset.m;S.group=null;setOn($('#libModes'),'m',S.libMode);renderLib();};
 function trackLi(t,sub,arrows){return `<li class="item${curId()===t.id&&!S.abOn?' playing':''}" data-id="${t.id}">${thumbHtml(t)}<div class="t" data-act="play"><div class="n">${t.fav?'<span class="heart">♥</span> ':''}${esc(t.name)}</div><div class="d">${esc(sub==null?trackSub(t):sub)}</div></div>${arrows?'<button class="ic" data-act="up" aria-label="Monter">↑</button><button class="ic" data-act="down" aria-label="Descendre">↓</button>':''}<button class="ic" data-act="menu" aria-label="Options">⋯</button></li>`;}
 /* ordre personnalisé de la liste des titres */
 S.order=(()=>{try{return JSON.parse(localStorage.getItem('ml-order')||'[]');}catch(_){return [];}})();
@@ -879,11 +910,12 @@ $('#bSound').onclick=()=>{
   const lbl=v=>(v>0?'+':'')+v+' dB';
   const drawEq=()=>{drawChips();$('#eqS').innerHTML=BANDS.map((b,i)=>`<div class="eqrow"><span>${b.l}</span><input type="range" class="plain" min="-12" max="12" step="1" value="${ST.eq[i]}" data-b="${i}"><b>${lbl(ST.eq[i])}</b></div>`).join('');};
   drawEq();
-  $('#eqP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p==='Perso')return;ST.eqName=b.dataset.p;ST.eq=PRESETS[ST.eqName].slice();saveST();applyEq();drawEq();};
-  $('#eqS').oninput=e=>{const i=e.target.dataset.b;if(i===undefined)return;ST.eq[i]=+e.target.value;ST.eqName='Perso';e.target.nextElementSibling.textContent=lbl(ST.eq[i]);saveST();applyEq();drawChips();};
+  $('#eqP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p==='Perso')return;ST.eqName=b.dataset.p;ST.eq=PRESETS[ST.eqName].slice();saveST();applyEq();setOn($('#eqP'),'p',ST.eqName);
+    $('#eqS').querySelectorAll('input').forEach((r,i)=>{r.value=ST.eq[i];r.nextElementSibling.textContent=lbl(ST.eq[i]);});};
+  $('#eqS').oninput=e=>{const i=e.target.dataset.b;if(i===undefined)return;ST.eq[i]=+e.target.value;ST.eqName='Perso';e.target.nextElementSibling.textContent=lbl(ST.eq[i]);saveST();applyEq();setOn($('#eqP'),'p','Perso');};
   const drawViz=()=>{$('#vizC').innerHTML=[['bars','Barres'],['wave','Onde'],['mirror','Miroir'],['off','Désactivé']].map(([k,l])=>`<button class="chip${ST.viz===k?' on':''}" data-z="${k}">${l}</button>`).join('');};
   drawViz();
-  $('#vizC').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;ST.viz=b.dataset.z;saveST();updVizVis();drawViz();};
+  $('#vizC').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;ST.viz=b.dataset.z;saveST();updVizVis();setOn($('#vizC'),'z',ST.viz);};
   $('#bClose').onclick=closeSheet;
 };
 
